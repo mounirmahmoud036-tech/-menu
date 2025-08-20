@@ -1,74 +1,211 @@
 <!DOCTYPE html>
-<html lang="ar">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>قائمة الطلبات</title>
+<title>مطبخ منيرة</title>
 <style>
-  body {
-    font-family: Arial, sans-serif;
+  body { 
+    font-family: Arial; 
+    margin:0; 
+    padding:20px; 
     background-color: #fff3e0;
-    text-align: center;
-    padding: 20px;
-    margin: 0;
   }
-  h1 {
-    color: #d84315;
-    margin-bottom: 20px;
+  h1 { color: #d84315; text-align:center; }
+  .chef { font-size: 80px; text-align:center; display:block; margin: 10px auto; }
+  .grid { 
+    display: grid; 
+    grid-template-columns: repeat(3, 1fr); 
+    gap: 15px; 
+    margin-top: 20px; 
   }
-  .item {
-    background-color: #fff;
-    margin: 15px auto;
-    padding: 20px;
-    border-radius: 12px;
-    width: 90%;
-    max-width: 350px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  .card { 
+    background-color: rgba(255,255,255,0.9); 
+    border-radius: 12px; 
+    box-shadow:0 4px 12px rgba(0,0,0,0.12); 
+    padding: 15px; 
+    text-align:center; 
+    transition: transform 0.2s;
   }
-  .item h2 {
-    font-size: 20px;
-    color: #333;
+  .card:hover { transform: scale(1.03); }
+  .card h2, .card h3 { font-size: 16px; margin-bottom: 10px; color:#333; }
+  .btn { 
+    display:block; 
+    padding:4px 8px;       /* أصغر */
+    background-color:#25D366; 
+    color:white; 
+    text-decoration:none; 
+    border-radius:6px; 
+    font-weight:bold; 
+    margin-top:5px; 
+    font-size:11px;         /* خط أصغر */
   }
-  .btn {
-    display: block;
-    margin: 15px auto 0;
-    padding: 15px 25px;
-    background-color: #25D366;
-    color: white;
-    text-decoration: none;
-    font-size: 18px;
-    font-weight: bold;
-    border-radius: 8px;
-    transition: background-color 0.3s;
-  }
-  .btn:hover {
-    background-color: #128C7E;
-  }
+  .btn:hover { background-color:#128C7E; }
+  input[type="number"] { width: 60px; text-align:center; margin-top:5px; border-radius:6px; border:1px solid #ccc; padding:5px; }
+  #adminPanel { display:none; text-align:center; margin-top:20px; }
+  .save-btn { margin-top:15px; padding:10px 20px; background-color:#f44336; color:white; border:none; border-radius:8px; cursor:pointer; font-weight:bold; }
+  .save-btn:hover { background-color:#d32f2f; }
+  #passwordSection { text-align:center; margin-bottom:10px; }
 </style>
 </head>
 <body>
 
-<h1>قائمة الطعام</h1>
+<h1>مطبخ منيرة</h1>
+<div class="chef">👨‍🍳</div>
+<div class="grid" id="menu"></div>
 
-<div class="item">
-  <h2>رز و لحمة عالدجاج - 8$</h2>
-  <a class="btn" href="https://wa.me/96171538404?text=مرحبا!+أريد+طلب:+رز+ولحمة+عالدجاج+8$" target="_blank">اطلب عبر واتساب</a>
+<hr style="border-color: rgba(0,0,0,0.2);">
+<h2 style="text-align:center;">لوحة تحكم Admin</h2>
+<div id="passwordSection">
+  كلمة السر: <input type="password" id="password">
+  <button class="btn" onclick="login()">دخول</button>
 </div>
 
-<div class="item">
-  <h2>كبسة - 8$</h2>
-  <a class="btn" href="https://wa.me/96171538404?text=مرحبا!+أريد+طلب:+كبسة+8$" target="_blank">اطلب عبر واتساب</a>
+<div id="adminPanel">
+  <div class="grid" id="adminItems"></div>
+  <button class="save-btn" onclick="saveChanges()">حفظ التغييرات</button>
 </div>
 
-<div class="item">
-  <h2>رز وشعيرية عدجاج - 5$</h2>
-  <a class="btn" href="https://wa.me/96171538404?text=مرحبا!+أريد+طلب:+رز+وشعيرية+عدجاج+5$" target="_blank">اطلب عبر واتساب</a>
-</div>
+<script>
+const phone = "96171538404";
+const adminPassword = "1234";
 
-<div class="item">
-  <h2>مندي مع دجاج - 6$</h2>
-  <a class="btn" href="https://wa.me/96171538404?text=مرحبا!+أريد+طلب:+مندي+مع+دجاج+6$" target="_blank">اطلب عبر واتساب</a>
-</div>
+let menuItems = [
+  {name: "رز ولحمة عالدجاج", price: 8},
+  {name: "كبسة", price: 8},
+  {name: "رز وشعيرية عدجاج", price: 5},
+  {name: "مندي مع دجاج", price: 6},
+  {name: "منسف مع لحمة قطع", price: 10},
+  {name: "منسف مع دجاج", price: 9},
+  {name: "منسف فريك", price: 9},
+  {name: "مقلوبة مع دجاج", price: 8},
+  {name: "شش برك", price: 7},
+  {name: "كبة اقراص مع اللبن", price: 9},
+  {name: "كبة اقراص دزينة", price: 7},
+  {name: "كبة بصينية", price: 8},
+  {name: "منزليه", price: 4},
+  {name: "مدردارة مع سلطة", price: 4},
+  {name: "مجدرة مع سلطة ملفوف", price: 5},
+  {name: "طاووق بالفرن", price: 9},
+  {name: "شاورما باللحمة مع بطاطا", price: 12},
+  {name: "سمك مقلي", price: 12},
+  {name: "كبة نيِّي", price: 5},
+  {name: "جوانح بالفرن", price: 5},
+  {name: "فخاد بالفرن", price: 5},
+  {name: "فروج بالفرن", price: 7},
+  {name: "سمك بالفرن", price: 12},
+  {name: "شيخ المحشي", price: 8},
+  {name: "ورق عنب لحمة مع بفتيك", price: 10},
+  {name: "ورق عنب لحمة مع ريش", price: 12},
+  {name: "ورق عنب بخضار", price: 7},
+  {name: "كوسا باللبن", price: 7},
+  {name: "كوسا مع صوص بندورة", price: 6},
+  {name: "سلق باللحمة مع خضار", price: 6},
+  {name: "مغربية مع دجاج", price: 9},
+  {name: "كفتة بطحينة", price: 6},
+  {name: "كفتة ببندورة", price: 6},
+  {name: "بطاطا بيري مع اللحمة", price: 7},
+  {name: "دجاج بالفرن مع بطاطا", price: 8},
+  {name: "بطاطا حَرة", price: 4},
+  {name: "بطاطا و لحمة", price: 5},
+  {name: "بامية بزيت", price: 8},
+  {name: "لوبيا بزيت", price: 5},
+  {name: "معكرونة باللحمة", price: 4},
+  {name: "معكرونة باللبن", price: 3},
+  {name: "ملفوف", price: 5}
+];
+
+// دالة لاختيار الرموز حسب اسم الطبق
+function getEmoji(name) {
+  let emoji = "";
+  if(name.includes("دجاج") || name.includes("طاووق") || name.includes("فخاد") || name.includes("جوانح") || name.includes("فروج")){
+    emoji += "🍗 ";
+  }
+  if(name.includes("لحمة") || name.includes("لحم")){
+    emoji += "🥩 ";
+  }
+  if(name.includes("فلفل") || name.includes("كبسة")){
+    emoji += "🌶️ ";
+  }
+  if(name.includes("سمك")){
+    emoji += "🐟 ";
+  }
+  if(name.includes("كبة")){
+    emoji += "🥙 ";
+  }
+  if(name.includes("منسف")){
+    emoji += "🥘 ";
+  }
+  if(name.includes("كفتة")){
+    emoji += "🍢 ";
+  }
+  if(name.includes("ملفوف")){
+    emoji += "🥬 ";
+  }
+  if(name.includes("بندورة")){
+    emoji += "🍅 ";
+  }
+  if(name.includes("معكرونة")){
+    emoji += "🍝 ";
+  }
+  if(name.includes("ورق عنب")){
+    emoji += "🍃 ";
+  }
+  return emoji;
+}
+
+// عرض القائمة للزبائن
+function renderMenu() {
+  const menuDiv = document.getElementById('menu');
+  menuDiv.innerHTML = '';
+  menuItems.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.innerHTML = `
+      <h2>${getEmoji(item.name)} ${item.name} - ${item.price}$</h2>
+      <a class="btn" href="https://wa.me/${phone}?text=مرحبا!+أريد+طلب:+${encodeURIComponent(item.name)}+${item.price}$" target="_blank">📲 اطلب عبر واتساب</a>
+    `;
+    menuDiv.appendChild(div);
+  });
+}
+renderMenu();
+
+// تسجيل الدخول للوحة التحكم
+function login() {
+  const pw = document.getElementById('password').value;
+  if(pw === adminPassword){
+    document.getElementById('adminPanel').style.display = 'block';
+    renderAdminPanel();
+  } else {
+    alert("كلمة السر خاطئة!");
+  }
+}
+
+// عرض الأصناف في لوحة التحكم
+function renderAdminPanel() {
+  const adminDiv = document.getElementById('adminItems');
+  adminDiv.innerHTML = '';
+  menuItems.forEach((item, index) => {
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.innerHTML = `
+      <h3>${item.name}</h3>
+      <input type="number" value="${item.price}" id="price${index}" /> $
+    `;
+    adminDiv.appendChild(div);
+  });
+}
+
+// حفظ التغييرات وتحديث القائمة
+function saveChanges() {
+  menuItems.forEach((item,index)=>{
+    const newPrice = document.getElementById(`price${index}`).value;
+    item.price = parseFloat(newPrice);
+  });
+  renderMenu();
+  alert("تم تحديث الأسعار!");
+}
+</script>
 
 </body>
 </html>
